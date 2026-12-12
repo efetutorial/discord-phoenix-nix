@@ -3,6 +3,7 @@
   stdenv,
   fetchurl,
   fetchFromGitHub,
+  applyPatches,
   autoPatchelfHook,
   makeWrapper,
   wrapGAppsHook3,
@@ -59,10 +60,18 @@
 let
   sources = lib.importJSON ./sources.json;
 
-  patcher = fetchFromGitHub {
-    owner = "Vendicated";
-    repo = "DiscordPhoenixPatcher";
-    inherit (sources.patcher) rev hash;
+  # Skip the patch that removes the account access check.
+  patcher = applyPatches {
+    name = "discord-phoenix-patcher-source";
+    src = fetchFromGitHub {
+      owner = "Vendicated";
+      repo = "DiscordPhoenixPatcher";
+      inherit (sources.patcher) rev hash;
+    };
+    postPatch = ''
+      substituteInPlace src/desktop/archive.ts \
+        --replace-fail "patchPhoenixHost(bytes, hostAbi[arch]);" ""
+    '';
   };
 
   linkedLibs = [

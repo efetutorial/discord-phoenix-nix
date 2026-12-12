@@ -1,9 +1,9 @@
 {
-  "version": "2.0.101081",
-  "url": "https://development.dl2.discordapp.net/distro/phoenix/development/linux/x64/2.0.101081/full.distro",
-  "hash": "sha256-K+P726PTtGfe2AYHEwbVYcjPT+GEY6wFbSVZkd6wTLY=",
+  "version": "2.0.101497",
+  "url": "https://development.dl2.discordapp.net/distro/phoenix/development/linux/x64/2.0.101497/full.distro",
+  "hash": "sha256-Eh3GjdHOOxEGz2QMD6GmAACh7ajHamnlWyVaWUVN7sQ=",
   "patcher": {
-    "rev": "839a0ad57e7e70b14f6f64bd3693b9b46e478e03",
-    "hash": "sha256-usV5dQ+7CKx8XOsy/3BLofog3NO3ZAX6UsiBYj0540M="
+    "rev": "b7080705d8775d07058f5d2cfa529e3e73c7dfeb",
+    "hash": "sha256-OeycVXgrul9N69uVumt6crQeRpjqWWF77ochQopeKxU="
   }
 }
