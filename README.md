@@ -28,12 +28,6 @@ Then add it to your packages:
 environment.systemPackages = [ inputs.discord-phoenix.packages.${pkgs.system}.default ];
 ```
 
-## Update
-
-```sh
-./update.sh
-```
-
 ## Disclaimer
 
 This project is not affiliated with Discord. Using a modified client may violate Discord's Terms of Service.
