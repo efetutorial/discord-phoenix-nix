@@ -4,17 +4,20 @@ A Nix flake for [Discord Phoenix](https://github.com/Vendicated/DiscordPhoenixPa
 
 It includes all required libraries, so video playback, hardware acceleration, screen sharing and audio work out of the box.
 
+> [!NOTE]
+> On this branch the patch that removes the account access check is disabled. Discord's own check stays in place, so Phoenix opens only for accounts Discord has given access to. Only the Experiments patch is applied.
+
 ## Usage
 
 ```sh
-nix run github:efetutorial/discord-phoenix-nix
+nix run github:efetutorial/discord-phoenix-nix/no-access-patch
 ```
 
 Add it to your flake inputs:
 
 ```nix
 discord-phoenix = {
-  url = "github:efetutorial/discord-phoenix-nix";
+  url = "github:efetutorial/discord-phoenix-nix/no-access-patch";
   inputs.nixpkgs.follows = "nixpkgs";
 };
 ```

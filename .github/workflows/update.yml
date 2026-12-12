@@ -1,0 +1,61 @@
+name: Update
+
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: no-access-patch
+
+      - uses: cachix/install-nix-action@v32
+
+      - name: Update sources.json
+        id: update
+        run: |
+          set -euo pipefail
+
+          manifest=$(curl -fsSL 'https://updates.discord.com/distributions/phoenix/manifests/latest?platform=linux&arch=x64&channel=development')
+          version=$(jq -r '.full.host_version | map(tostring) | join(".")' <<<"$manifest")
+          url=$(jq -r '.full.url' <<<"$manifest")
+          hash=$(nix hash convert --hash-algo sha256 --to sri "$(jq -r '.full.package_sha256' <<<"$manifest")")
+
+          rev=$(git ls-remote https://github.com/Vendicated/DiscordPhoenixPatcher refs/heads/main | cut -f1)
+          patcherHash=$(nix flake prefetch --json "github:Vendicated/DiscordPhoenixPatcher/$rev" | jq -r .hash)
+
+          jq -n --arg version "$version" --arg url "$url" --arg hash "$hash" \
+            --arg rev "$rev" --arg patcherHash "$patcherHash" \
+            '{version: $version, url: $url, hash: $hash, patcher: {rev: $rev, hash: $patcherHash}}' > sources.json
+
+          if git diff --quiet sources.json; then
+            echo "No changes: discord-phoenix $version (patcher ${rev:0:7})"
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            echo "message=discord-phoenix $version (patcher ${rev:0:7})" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build
+        if: steps.update.outputs.changed == 'true'
+        run: nix build -L --no-link
+
+      - name: Commit and push
+        if: steps.update.outputs.changed == 'true'
+        env:
+          MESSAGE: ${{ steps.update.outputs.message }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "$MESSAGE" sources.json
+          git push origin HEAD:no-access-patch
