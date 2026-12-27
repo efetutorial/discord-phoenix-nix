@@ -28,7 +28,24 @@ jobs:
         id: update
         run: |
           set -euo pipefail
-          ./update.sh
+
+          platforms='{}'
+          for target in x86_64-linux:linux:x64 aarch64-linux:linux:arm64 x86_64-darwin:osx:x64 aarch64-darwin:osx:arm64; do
+            IFS=: read -r system platform arch <<<"$target"
+            manifest=$(curl -fsSL "https://updates.discord.com/distributions/phoenix/manifests/latest?platform=$platform&arch=$arch&channel=development")
+            version=$(jq -r '.full.host_version | map(tostring) | join(".")' <<<"$manifest")
+            url=$(jq -r '.full.url' <<<"$manifest")
+            hash=$(nix hash convert --hash-algo sha256 --to sri "$(jq -r '.full.package_sha256' <<<"$manifest")")
+            platforms=$(jq --arg system "$system" --arg version "$version" --arg url "$url" --arg hash "$hash" \
+              '.[$system] = {version: $version, url: $url, hash: $hash}' <<<"$platforms")
+          done
+
+          rev=$(git ls-remote https://github.com/Vendicated/DiscordPhoenixPatcher refs/heads/main | cut -f1)
+          patcherHash=$(nix flake prefetch --json "github:Vendicated/DiscordPhoenixPatcher/$rev" | jq -r .hash)
+
+          sources=$(jq -n --argjson platforms "$platforms" --arg rev "$rev" --arg patcherHash "$patcherHash" \
+            '{platforms: $platforms, patcher: {rev: $rev, hash: $patcherHash}}')
+          printf '%s\n' "$sources" > sources.json
 
           version=$(jq -r '.platforms["x86_64-linux"].version' sources.json)
           rev=$(jq -r '.patcher.rev[:7]' sources.json)
@@ -46,6 +63,7 @@ jobs:
           name: sources
           path: sources.json
 
+  # Informational only: updates are committed even if a build fails.
   # Manual runs always build, so every platform can be tested without an update.
   build:
     needs: update
@@ -81,7 +99,7 @@ jobs:
         run: codesign --verify --deep --strict --verbose=2 "result/Applications/Discord Development.app"
 
   commit:
-    needs: [update, build]
+    needs: update
     if: needs.update.outputs.changed == 'true'
     runs-on: ubuntu-latest
     permissions:
