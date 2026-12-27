@@ -1,7 +1,26 @@
 {
-  "version": "2.0.102043",
-  "url": "https://development.dl2.discordapp.net/distro/phoenix/development/linux/x64/2.0.102043/full.distro",
-  "hash": "sha256-fXfDs5P2GUH5KkLZlkWxnEO3BdRQd2Vw7HzgqCXeY2Q=",
+  "platforms": {
+    "x86_64-linux": {
+      "version": "2.0.102043",
+      "url": "https://development.dl2.discordapp.net/distro/phoenix/development/linux/x64/2.0.102043/full.distro",
+      "hash": "sha256-fXfDs5P2GUH5KkLZlkWxnEO3BdRQd2Vw7HzgqCXeY2Q="
+    },
+    "aarch64-linux": {
+      "version": "2.0.2",
+      "url": "https://development.dl2.discordapp.net/distro/phoenix/development/linux/arm64/2.0.2/full.distro",
+      "hash": "sha256-htCvM/ne+qri4wRQte3HUY4mwcdPP+3yjQUf9ZhGxAM="
+    },
+    "x86_64-darwin": {
+      "version": "2.0.102043",
+      "url": "https://development.dl2.discordapp.net/distro/phoenix/development/osx/x64/2.0.102043/full.distro",
+      "hash": "sha256-CQNeHBhWp/stQvriMVH8nRnuqk+KXkETjSUsj7D9qEQ="
+    },
+    "aarch64-darwin": {
+      "version": "2.0.102043",
+      "url": "https://development.dl2.discordapp.net/distro/phoenix/development/osx/arm64/2.0.102043/full.distro",
+      "hash": "sha256-eXK74kh6oN2VYowCg9jS0lnzGR6ZaB+zUlQObd1I4Zg="
+    }
+  },
   "patcher": {
     "rev": "3422a81ddeac63ddc6bef7f18d963556732fdd9e",
     "hash": "sha256-Nqv2WrIR9jcQlllRlSkriD5BC88u1P8bAq5aAn8RRBI="

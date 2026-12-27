@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: update
@@ -14,6 +14,9 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.update.outputs.changed }}
+      message: ${{ steps.update.outputs.message }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -25,35 +28,73 @@ jobs:
         id: update
         run: |
           set -euo pipefail
+          ./update.sh
 
-          manifest=$(curl -fsSL 'https://updates.discord.com/distributions/phoenix/manifests/latest?platform=linux&arch=x64&channel=development')
-          version=$(jq -r '.full.host_version | map(tostring) | join(".")' <<<"$manifest")
-          url=$(jq -r '.full.url' <<<"$manifest")
-          hash=$(nix hash convert --hash-algo sha256 --to sri "$(jq -r '.full.package_sha256' <<<"$manifest")")
-
-          rev=$(git ls-remote https://github.com/Vendicated/DiscordPhoenixPatcher refs/heads/main | cut -f1)
-          patcherHash=$(nix flake prefetch --json "github:Vendicated/DiscordPhoenixPatcher/$rev" | jq -r .hash)
-
-          jq -n --arg version "$version" --arg url "$url" --arg hash "$hash" \
-            --arg rev "$rev" --arg patcherHash "$patcherHash" \
-            '{version: $version, url: $url, hash: $hash, patcher: {rev: $rev, hash: $patcherHash}}' > sources.json
+          version=$(jq -r '.platforms["x86_64-linux"].version' sources.json)
+          rev=$(jq -r '.patcher.rev[:7]' sources.json)
+          echo "message=discord-phoenix $version (patcher $rev)" >> "$GITHUB_OUTPUT"
 
           if git diff --quiet sources.json; then
-            echo "No changes: discord-phoenix $version (patcher ${rev:0:7})"
+            echo "No changes: discord-phoenix $version (patcher $rev)"
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
             echo "changed=true" >> "$GITHUB_OUTPUT"
-            echo "message=discord-phoenix $version (patcher ${rev:0:7})" >> "$GITHUB_OUTPUT"
           fi
 
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sources
+          path: sources.json
+
+  # Manual runs always build, so every platform can be tested without an update.
+  build:
+    needs: update
+    if: needs.update.outputs.changed == 'true' || github.event_name == 'workflow_dispatch'
+    strategy:
+      fail-fast: false
+      matrix:
+        runner:
+          - ubuntu-latest # x86_64-linux
+          - ubuntu-24.04-arm # aarch64-linux
+          - macos-15-intel # x86_64-darwin
+          - macos-latest # aarch64-darwin
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: sources
+
+      - uses: cachix/install-nix-action@v32
+
       - name: Build
-        if: steps.update.outputs.changed == 'true'
-        run: nix build -L --no-link
+        run: nix build -L
+
+      - name: Verify code signature
+        if: runner.os == 'macOS'
+        run: codesign --verify --deep --strict --verbose=2 "result/Applications/Discord Development.app"
+
+  commit:
+    needs: [update, build]
+    if: needs.update.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: sources
 
       - name: Commit and push
-        if: steps.update.outputs.changed == 'true'
         env:
-          MESSAGE: ${{ steps.update.outputs.message }}
+          MESSAGE: ${{ needs.update.outputs.message }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
